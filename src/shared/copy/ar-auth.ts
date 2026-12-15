@@ -1,0 +1,102 @@
+export const arAuth = {
+  adminLogin: {
+    branding: {
+      panelTitle: 'لوحة تحكم النظام',
+      panelSubtitle: 'إدارة النظام الكامل',
+    },
+    mobileTitle: 'MMM LEGAL GROUP',
+    title: 'تسجيل دخول المسؤول',
+    subtitle: 'أدخل بياناتك للوصول إلى لوحة التحكم',
+    fields: {
+      email: 'البريد الإلكتروني',
+      password: 'كلمة المرور',
+    },
+    rememberMe: 'تذكرني',
+    submit: 'تسجيل دخول كمسؤول',
+    forgotPassword: 'نسيت كلمة المرور؟',
+    userLogin: 'تسجيل دخول كمستخدم',
+    signup: 'إنشاء حساب جديد',
+  },
+  userLogin: {
+    branding: {
+      title: 'منصة إدارة قانونية احترافية',
+    },
+    mobileTitle: 'MMM LEGAL GROUP',
+    title: 'تسجيل دخول المستخدم',
+    subtitle: 'مرحباً بك، أدخل بياناتك للمتابعة',
+    fields: {
+      email: 'البريد الإلكتروني',
+      password: 'كلمة المرور',
+    },
+    submit: 'تسجيل الدخول',
+    forgotPassword: 'نسيت كلمة المرور؟',
+    adminLogin: 'تسجيل دخول كمسؤول',
+    signup: 'إنشاء حساب جديد',
+  },
+  signup: {
+    branding: {
+      title: 'انضم إلى فريقنا القانوني',
+      subtitle: 'أنشئ حسابك وابدأ بإدارة قضاياك',
+    },
+    mobileTitle: 'MMM LEGAL GROUP',
+    title: 'إنشاء حساب جديد',
+    subtitle: 'أدخل بياناتك لإنشاء حساب على المنصة',
+    fields: {
+      name: 'الاسم الكامل',
+      email: 'البريد الإلكتروني',
+      phone: 'رقم الهاتف',
+      password: 'كلمة المرور',
+      confirmPassword: 'تأكيد كلمة المرور',
+      role: 'الدور الوظيفي',
+    },
+    placeholders: {
+      name: 'محمد عبدالله الحربي',
+      email: 'user@mmmlegal.com',
+      phone: '+966 5X XXX XXXX',
+      role: 'اختر الدور',
+    },
+    roleOptions: [
+      { value: 'MANAGER', label: 'مدير / محاسبة' },
+      { value: 'EMPLOYEE', label: 'موظف / محامي' },
+      { value: 'CLIENT', label: 'عميل' },
+    ],
+    submit: 'إنشاء حساب',
+    alreadyHaveAccount: 'لديك حساب بالفعل؟',
+    login: 'تسجيل الدخول',
+  },
+  forgotPassword: {
+    // الخطوة 1: طلب الرمز
+    title: 'استعادة كلمة المرور',
+    subtitle: 'أدخل بريدك الإلكتروني وسنرسل لك رمز إعادة تعيين كلمة المرور',
+    field: 'البريد الإلكتروني',
+    submit: 'إرسال الرمز',
+    successTitle: 'تم الإرسال بنجاح',
+    successMessage: 'تم إرسال رمز مكون من 6 أرقام إلى بريدك الإلكتروني. ينتهي في 10 دقائق.',
+    resend: 'إعادة الإرسال',
+    backToLogin: 'العودة لتسجيل الدخول',
+
+    // الخطوة 2: التحقق من الرمز
+    verifyTitle: 'التحقق من الرمز',
+    verifySubtitle: 'أدخل الرمز المكون من 6 أرقام المرسل إلى بريدك الإلكتروني',
+    codeField: 'الرمز',
+    codePlaceholder: '000000',
+    verifyButton: 'تحقق',
+    resendCode: 'إعادة إرسال الرمز',
+    codeExpiredError: 'انتهت صلاحية الرمز. يرجى طلب رمز جديد.',
+    invalidCodeError: 'الرمز غير صحيح. يرجى المحاولة مرة أخرى.',
+    tooManyAttempts: 'محاولات عديدة غير ناجحة. يرجى طلب رمز جديد.',
+
+    // الخطوة 3: إعادة تعيين كلمة المرور
+    resetTitle: 'إنشاء كلمة مرور جديدة',
+    resetSubtitle: 'أدخل كلمة المرور الجديدة الخاصة بك',
+    passwordField: 'كلمة المرور الجديدة',
+    confirmPasswordField: 'تأكيد كلمة المرور',
+    passwordRequirements: 'يجب أن تحتوي كلمة المرور على 8 أحرف على الأقل مع أحرف كبيرة وصغيرة وأرقام علامات خاصة',
+    resetButton: 'إعادة تعيين كلمة المرور',
+    passwordMismatch: 'كلمات المرور غير متطابقة',
+    passwordTooWeak: 'كلمة المرور لا تستوفي المتطلبات',
+    resetSuccess: 'تم إعادة تعيين كلمة المرور بنجاح',
+    resetSuccessMessage: 'تم إعادة تعيين كلمة المرور. يمكنك الآن تسجيل الدخول بكلمة المرور الجديدة.',
+    loginNow: 'تسجيل الدخول الآن',
+  },
+} as const;

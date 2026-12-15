@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ar-SA" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>MMM Legal Group – CRM</title>
+    <script>
+      // Set language/direction before the app loads to avoid a flash of the wrong layout.
+      (function () {
+        try {
+          var lang = localStorage.getItem('crm-language') === 'en' ? 'en' : 'ar';
+          document.documentElement.lang = lang === 'ar' ? 'ar-SA' : 'en';
+          document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,102 @@
+export const enAuth = {
+  adminLogin: {
+    branding: {
+      panelTitle: 'System Control Panel',
+      panelSubtitle: 'Manage the full system',
+    },
+    mobileTitle: 'MMM LEGAL GROUP',
+    title: 'Administrator Login',
+    subtitle: 'Enter your credentials to access the dashboard',
+    fields: {
+      email: 'Email',
+      password: 'Password',
+    },
+    rememberMe: 'Remember me',
+    submit: 'Log in as Administrator',
+    forgotPassword: 'Forgot your password?',
+    userLogin: 'Log in as User',
+    signup: 'Create a New Account',
+  },
+  userLogin: {
+    branding: {
+      title: 'Professional Legal Management Platform',
+    },
+    mobileTitle: 'MMM LEGAL GROUP',
+    title: 'User Login',
+    subtitle: 'Welcome back. Enter your details to continue',
+    fields: {
+      email: 'Email',
+      password: 'Password',
+    },
+    submit: 'Log In',
+    forgotPassword: 'Forgot your password?',
+    adminLogin: 'Log in as Administrator',
+    signup: 'Create a New Account',
+  },
+  signup: {
+    branding: {
+      title: 'Join Our Legal Team',
+      subtitle: 'Create your account and start managing your legal work',
+    },
+    mobileTitle: 'MMM LEGAL GROUP',
+    title: 'Create a New Account',
+    subtitle: 'Enter your details to create a platform account',
+    fields: {
+      name: 'Full Name',
+      email: 'Email',
+      phone: 'Phone Number',
+      password: 'Password',
+      confirmPassword: 'Confirm Password',
+      role: 'Role',
+    },
+    placeholders: {
+      name: 'Mohammad Abdullah Al-Harbi',
+      email: 'user@mmmlegal.com',
+      phone: '+966 5X XXX XXXX',
+      role: 'Select a role',
+    },
+    roleOptions: [
+      { value: 'MANAGER', label: 'Manager / Finance' },
+      { value: 'EMPLOYEE', label: 'Employee / Lawyer' },
+      { value: 'CLIENT', label: 'Client' },
+    ],
+    submit: 'Create Account',
+    alreadyHaveAccount: 'Already have an account?',
+    login: 'Log in',
+  },
+  forgotPassword: {
+    // Step 1: Request OTP
+    title: 'Recover Password',
+    subtitle: 'Enter your email and we will send you a password reset code',
+    field: 'Email',
+    submit: 'Send Code',
+    successTitle: 'Sent Successfully',
+    successMessage: 'A 6-digit code has been sent to your email. It expires in 10 minutes.',
+    resend: 'Send Again',
+    backToLogin: 'Back to Login',
+
+    // Step 2: Verify OTP
+    verifyTitle: 'Verify Code',
+    verifySubtitle: 'Enter the 6-digit code sent to your email',
+    codeField: 'Code',
+    codePlaceholder: '000000',
+    verifyButton: 'Verify',
+    resendCode: 'Resend Code',
+    codeExpiredError: 'Code expired. Please request a new one.',
+    invalidCodeError: 'Invalid code. Please try again.',
+    tooManyAttempts: 'Too many failed attempts. Please request a new code.',
+
+    // Step 3: Reset Password
+    resetTitle: 'Create New Password',
+    resetSubtitle: 'Enter your new password',
+    passwordField: 'New Password',
+    confirmPasswordField: 'Confirm Password',
+    passwordRequirements: 'Password must be at least 8 characters with uppercase, lowercase, number and special character',
+    resetButton: 'Reset Password',
+    passwordMismatch: 'Passwords do not match',
+    passwordTooWeak: 'Password does not meet requirements',
+    resetSuccess: 'Password Reset Successful',
+    resetSuccessMessage: 'Your password has been reset. You can now login with your new password.',
+    loginNow: 'Login Now',
+  },
+} as const;

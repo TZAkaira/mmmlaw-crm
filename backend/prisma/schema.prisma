@@ -1,0 +1,1556 @@
+// This is your Prisma schema file.
+// Learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider      = "prisma-client-js"
+  // native = the machine that runs `prisma generate`; the rest cover Linux hosts
+  // (Hostinger/CloudLinux, Debian/Ubuntu) in case the app runs on a different image.
+  binaryTargets = ["native", "rhel-openssl-1.1.x", "rhel-openssl-3.0.x", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================================
+// ENUMS - Define all enumerated types used across models
+// ============================================================================
+
+// User Roles - Defines access levels and permissions
+enum UserRole {
+  ADMIN //Full access to all features and settings
+  MANAGER //Finance
+  EMPLOYEE //Case management, task execution
+  CLIENT //View own cases, invoices, and communication
+}
+
+// Case Status - Tracks case lifecycle
+enum CaseStatus {
+  PENDING
+  ACTIVE
+  UNDER_REVIEW
+  DELAYED
+  CLOSED
+}
+
+// Case Type - Legal case classifications
+enum CaseType {
+  CRIMINAL
+  CIVIL
+  CORPORATE
+  LABOR
+  REAL_ESTATE
+  FAMILY
+  OTHER
+}
+
+// Task Category - Task classifications for organization
+enum TaskCategory {
+  APPOINTMENT
+  CALL_FOLLOWUP
+  MEETING_FOLLOWUP
+  SESSION_PREP
+  GENERAL
+}
+
+// Task Status - Task lifecycle
+enum TaskStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  DELAYED
+  CANCELLED
+}
+
+// Priority Level - Relative importance (used in tasks and cases)
+enum PriorityLevel {
+  HIGH
+  MEDIUM
+  LOW
+}
+
+// Attendance Status - Daily attendance tracking
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+  LEAVE
+  HALF_DAY
+}
+
+// Leave Type - Categories for employee leave
+enum LeaveType {
+  SICK
+  CASUAL
+  ANNUAL
+  UNPAID
+  MATERNITY
+  PATERNITY
+}
+
+// Timeline Event Type - Tracks case update types
+enum TimelineEventType {
+  UPDATE
+  HEARING
+  DOCUMENT_UPLOAD
+  STATUS_CHANGE
+  NOTE_ADDED
+  ASSIGNMENT_CHANGE
+  PAYMENT_RECEIVED
+  CREATED
+  TASK_COMPLETED
+  EMPLOYEE_ADDED
+  PROGRESS_UPDATED
+}
+
+// Notification Type - Categories for system notifications
+enum NotificationType {
+  DEADLINE
+  OVERDUE
+  MEETING
+  CALL_FOLLOWUP
+  CASE_UPDATE
+  TASK_ASSIGNMENT
+  APPROVAL_NEEDED
+  MENTION
+  SYSTEM_ALERT
+  INVOICE_DUE
+}
+
+// System Log Action - Audit trail actions
+enum SystemLogAction {
+  LOGIN
+  LOGOUT
+  DATA_CREATE
+  DATA_UPDATE
+  DATA_DELETE
+  FILE_UPLOAD
+  FILE_DELETE
+  CONFIG_CHANGE
+  EXPORT
+  CASE_STATUS_CHANGE
+  TASK_COMPLETION
+  PERMISSION_CHANGE
+  USER_ACCOUNT_CHANGE
+  INTAKE_SUBMITTED
+  INTAKE_ASSIGNED
+  INTAKE_ACCEPTED
+  INTAKE_REJECTED
+  INTAKE_DEFERRED
+  INTAKE_ESCALATED
+}
+
+// Intake Status - Intake request workflow
+enum IntakeStatus {
+  SUBMITTED
+  ASSIGNED
+  PENDING_REVIEW
+  ACCEPTED
+  REJECTED
+  DEFERRED
+  ESCALATED_TO_ADMIN
+  IN_PROGRESS // Case is ACTIVE
+  COMPLETED   // Case is CLOSED
+}
+
+// Intake Lifecycle Event Type - Tracks the full intake-to-case lifecycle
+enum IntakeLifecycleEventType {
+  INTAKE_SUBMITTED
+  ASSIGNED_TO_MANAGER
+  MANAGER_ACCEPTED
+  MANAGER_REJECTED
+  EMPLOYEE_ASSIGNED
+  CASE_CREATED
+  CASE_IN_PROGRESS
+  CASE_COMPLETED
+}
+
+// Intake Priority - SLA-based priority (separate from PriorityLevel)
+enum IntakePriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+// Case Assignment Role - Roles for employees assigned to cases
+enum CaseAssignmentRole {
+  PRIMARY_COUNSEL
+  ASSOCIATE
+  PARALEGAL
+  REVIEWER
+}
+
+// System Log Status - Audit log result status
+enum SystemLogStatus {
+  SUCCESS
+  FAILED
+  PARTIAL
+}
+
+// Resource Type - Audit trail resource identification
+enum ResourceType {
+  CASE
+  TASK
+  EMPLOYEE
+  MANAGER
+  CLIENT
+  INVOICE
+  DOCUMENT
+  USER
+  DEPARTMENT
+  SYSTEM
+}
+
+// Document File Type - Supported file formats
+enum DocumentFileType {
+  PDF
+  DOCX
+  XLSX
+  IMAGE
+  VIDEO
+  PPT
+  TXT
+  OTHER
+}
+
+// Invoice Status - Payment tracking
+enum InvoiceStatus {
+  DRAFT
+  SENT
+  PENDING
+  PAID
+  OVERDUE
+  PARTIALLY_PAID
+  CANCELLED
+  REFUNDED
+}
+
+// Payment Method - Invoice payment modes
+enum PaymentMethod {
+  BANK_TRANSFER
+  CASH
+  CREDIT_CARD
+  CHEQUE
+  ONLINE_PAYMENT
+  OTHER
+}
+
+// Payment Gateway - External provider
+enum PaymentGateway {
+  STRIPE
+}
+
+// Payment Record Status - Gateway transaction lifecycle
+enum PaymentRecordStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+  REFUNDED
+}
+
+// Currency - Supported currencies
+enum Currency {
+  SAR
+  USD
+  EUR
+  AED
+  KWD
+}
+
+// Employment Type - Employee contract types
+enum EmploymentType {
+  FULL_TIME
+  PART_TIME
+  CONTRACT
+  INTERN
+}
+
+// Language - Supported languages
+enum Language {
+  EN
+  AR
+}
+
+// Theme - User interface theme
+enum Theme {
+  LIGHT
+  DARK
+}
+
+// Date Format - User date format preference
+enum DateFormat {
+  DD_MM_YYYY
+  MM_DD_YYYY
+  YYYY_MM_DD
+}
+
+// Notification Priority - Notification importance
+enum NotificationPriority {
+  HIGH
+  NORMAL
+  LOW
+}
+
+// Client Type - Client categorization
+enum ClientType {
+  INDIVIDUAL
+  CORPORATE
+  GOVERNMENT
+  NGO
+}
+
+// Contact Preference - Preferred communication channel
+enum ContactPreference {
+  EMAIL
+  PHONE
+  WHATSAPP
+  SMS
+}
+
+// Document Category - Classification for uploaded documents
+enum DocumentCategory {
+  IDENTITY           // National ID, Iqama, passport
+  CONTRACT           // Contracts, agreements
+  COURT_FILING       // Court submissions, petitions
+  EVIDENCE           // Evidence, exhibits
+  CORRESPONDENCE     // Letters, emails, faxes
+  POWER_OF_ATTORNEY  // POA / Tawkeel
+  FINANCIAL          // Invoices, receipts, bank statements
+  WITNESS_STATEMENT  // Shahada / witness testimony
+  EXPERT_REPORT      // Expert opinions
+  INTAKE_ATTACHMENT  // Original intake submission docs
+  OTHER
+}
+
+// Document Status - Review lifecycle
+enum DocumentStatus {
+  PENDING_REVIEW
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+  ARCHIVED
+}
+
+// POA Status - Power of Attorney lifecycle
+enum POAStatus {
+  DRAFT
+  PENDING_CLIENT
+  CLIENT_UPLOADED
+  UNDER_REVIEW
+  APPROVED
+  EXPIRED
+  REVOKED
+}
+
+// Document Visibility - Access control levels
+enum DocumentVisibility {
+  CLIENT           // Visible to client + all internal staff
+  INTERNAL         // Visible to employees, managers, admins (not client)
+  MANAGEMENT_ONLY  // Visible to managers and admins only
+}
+
+// Requested Document Status - Document request workflow
+enum RequestedDocumentStatus {
+  PENDING
+  OVERDUE
+  FULFILLED
+  CANCELLED
+  WAIVED
+}
+
+// Document Audit Action - Audit trail for document operations
+enum DocumentAuditAction {
+  UPLOADED
+  VIEWED
+  DOWNLOADED
+  LABELED
+  CATEGORIZED
+  STATUS_CHANGED
+  VISIBILITY_CHANGED
+  VERSION_ADDED
+  DELETED
+  RESTORED
+  POA_INITIATED
+  POA_SIGNED
+  POA_APPROVED
+  POA_REVOKED
+  DOCUMENT_REQUESTED
+  REQUEST_FULFILLED
+  REQUEST_CANCELLED
+}
+
+// ============================================================================
+// CORE MODELS
+// ============================================================================
+
+// User - Base authentication entity for all roles
+model User {
+  id         String    @id @default(cuid())
+  email      String    @unique @db.VarChar(255)
+  password   String    @db.VarChar(255) // Hashed password
+  fullName   String    @db.VarChar(255)
+  phone      String?   @db.VarChar(20)
+  avatar     String?   @db.VarChar(500) // URL to avatar image
+  role       UserRole
+  isActive   Boolean   @default(true)
+  lastLogin  DateTime?
+  lastLogout DateTime?
+  joinDate   DateTime  @default(now())
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  deletedAt  DateTime? // Soft delete support
+
+  // Relations
+  settings                UserSettings?
+  createdTasks            Task[]           @relation("createdBy")
+  assignedMessages        CaseMessage[]    @relation("messageAuthor")
+  uploadedDocuments       CaseDocument[]   @relation("uploadedBy")
+  uploadedTaskAttachments TaskAttachment[]
+  systemLogs              SystemLog[]
+  notifications           Notification[]
+  createdInvoices         Invoice[]        @relation("createdBy")
+  timelineEvents          CaseTimeline[]
+  passwordResets          PasswordReset[]
+
+  // Role-specific relations (polymorphic pattern)
+  manager  Manager?
+  employee Employee?
+  client   Client?
+
+  // Intake relations 🔥 NEW
+  intakesSubmitted    IntakeRequest[] @relation("IntakesAsClient")
+  intakesAssignedTo   IntakeRequest[] @relation("IntakesAssignedToManager")
+  intakesReviewedBy   IntakeRequest[] @relation("IntakesReviewedByAdmin")
+  intakesDeferredFrom IntakeRequest[] @relation("IntakesDeferredFrom")
+
+  // Case relations 🔥 NEW
+  casesCreatedBy  Case[]           @relation("CasesCreatedByManager")
+  caseAssignments CaseAssignment[] @relation("CaseAssignments")
+
+  // Task relations 🔥 NEW (expanded from existing)
+  tasksAssigned Task[] @relation("TasksAssignedTo")
+
+  // Audit trail 🔥 NEW
+  auditLogs AuditLog[] @relation("AuditLogs")
+
+  // Intake lifecycle events performed by this user
+  lifecycleEventsPerformed IntakeLifecycleEvent[] @relation("LifecyclePerformedBy")
+
+  // Document management relations
+  uploadedDocumentsNew    Document[]              @relation("DocumentUploader")
+  uploadedVersions        DocumentVersion[]       @relation("VersionUploader")
+  poasAsPrincipal         LegalPOA[]              @relation("POAPrincipal")
+  poasAsAgent             LegalPOA[]              @relation("POAAgent")
+  poasRequested           LegalPOA[]              @relation("POARequestedBy")
+  documentAuditActions    DocumentAuditLog[]      @relation("DocAuditPerformer")
+  docRequestsCreated      RequestedDocument[]     @relation("DocRequestedBy")
+  docRequestsAssigned     RequestedDocument[]     @relation("DocRequestAssignedTo")
+  labelAssignments        DocumentLabelAssignment[] @relation("LabelAssignedBy")
+  calendarEvents          CalendarEvent[]         @relation("CalendarOwner")
+
+  @@index([email])
+  @@index([role])
+  @@index([isActive])
+  @@index([createdAt])
+  @@index([deletedAt])
+}
+
+// ============================================================================
+// INTAKE REQUEST MODELS 🔥 NEW SECTION
+// ============================================================================
+
+// IntakeRequest - Client case intake request workflow
+model IntakeRequest {
+  id       String @id @default(cuid())
+  clientId String @db.Text
+  client   User   @relation("IntakesAsClient", fields: [clientId], references: [id], onDelete: Cascade)
+
+  caseType      String // "Commercial", "Labor", "Corporate", "Litigation", "Family", "Other"
+  description   String         @db.Text
+  preferredArea String?        @db.Text
+  priority      IntakePriority // LOW (48h), MEDIUM (24h), HIGH (24h), URGENT (4h)
+
+  // Intake lifecycle
+  status    IntakeStatus @default(SUBMITTED)
+  createdAt DateTime     @default(now())
+
+  // SLA: Dynamic deadline based on priority
+  // LOW: 48h, MEDIUM: 24h, HIGH: 24h, URGENT: 4h
+  reviewDeadline DateTime? // Set when assigned: now + priority-based SLA
+  reviewedAt     DateTime?
+  acceptedAt     DateTime?
+
+  // Assignments & Audit
+  assignedToManagerId String? @db.Text
+  assignedToManager   User?   @relation("IntakesAssignedToManager", fields: [assignedToManagerId], references: [id], onDelete: SetNull)
+
+  reviewedByAdminId String? @db.Text
+  reviewedByAdmin   User?   @relation("IntakesReviewedByAdmin", fields: [reviewedByAdminId], references: [id], onDelete: SetNull)
+
+  previousManagerId String? @db.Text // 🔥 Track WHO deferred FROM (for audit trail)
+  previousManager   User?   @relation("IntakesDeferredFrom", fields: [previousManagerId], references: [id], onDelete: SetNull)
+
+  // Rejection & Deferral reasons
+  rejectionReason         String? @db.Text
+  rejectionReasonRequired Boolean @default(true) // Must provide reason when rejecting
+
+  deferralReason String? @db.Text
+
+  // 🔥 CRITICAL: Case creation link - defines the intake → case relationship (one-to-one)
+  createdCaseId String? @unique @db.Text
+  createdCase   Case?   @relation("CaseFromIntake", fields: [createdCaseId], references: [id], onDelete: SetNull)
+
+  // Audit: Escalation tracking
+  escalatedToAdminAt DateTime?
+
+  // Immutable snapshot of original client submission
+  submissionSnapshot String? @db.Text
+
+  // Audit trail for all changes
+  auditLog AuditLog[] @relation("IntakeAudit")
+
+  // Lifecycle event trail (structured intake-to-case tracking)
+  lifecycleEvents IntakeLifecycleEvent[] @relation("IntakeLifecycle")
+
+  // Document management
+  documents Document[] @relation("IntakeDocuments")
+
+  @@index([clientId])
+  @@index([assignedToManagerId])
+  @@index([status])
+  @@index([priority])
+  @@index([reviewDeadline])
+  @@index([createdAt])
+}
+
+// Manager - Role-specific entity for managers/supervisors
+model Manager {
+  id                   String  @id @default(cuid())
+  department           String  @db.VarChar(255)
+  parentManagerId      String? // Self-reference for hierarchy
+  managedEmployeeCount Int     @default(0) // Denormalized for performance
+  managedCaseCount     Int     @default(0) // Denormalized for performance
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  user                User      @relation(fields: [id], references: [id], onDelete: Cascade)
+  parentManager       Manager?  @relation("ManagerHierarchy", fields: [parentManagerId], references: [id])
+  subordinateManagers Manager[] @relation("ManagerHierarchy")
+
+  teams              Team[]
+  managedEmployees   Employee[]
+  supervisedCases    Case[]       @relation("supervisorManager")
+  approvedAttendance Attendance[] @relation("approvedBy")
+
+  @@index([department])
+  @@index([parentManagerId])
+}
+
+// Team - Manager-owned operational unit (for example: Delta Team)
+model Team {
+  id        String  @id @default(cuid())
+  name      String  @db.VarChar(255)
+  slogan    String? @db.VarChar(255)
+  managerId String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  manager   Manager    @relation(fields: [managerId], references: [id], onDelete: Cascade)
+  employees Employee[]
+  cases     Case[]
+
+  @@unique([managerId, name])
+  @@index([managerId])
+  @@index([name])
+}
+
+// Employee - Role-specific entity for staff members
+model Employee {
+  id                String         @id @default(cuid())
+  jobTitle          String         @db.VarChar(255)
+  department        String         @db.VarChar(255)
+  specializations   String[]       @default([]) // Array of specialization tags
+  employmentType    EmploymentType @default(FULL_TIME)
+  isOnLeave         Boolean        @default(false)
+  leaveReason       String?        @db.VarChar(500)
+  isAutoCreated     Boolean        @default(false) // Flag for auto-created employees
+  joinDate          DateTime       @default(now()) // When employee joined
+  assignedTaskCount Int            @default(0) // Denormalized
+  assignedCaseCount Int            @default(0) // Denormalized
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  user      User    @relation(fields: [id], references: [id], onDelete: Cascade)
+  manager   Manager @relation(fields: [managerId], references: [id])
+  managerId String
+
+  // Optional during rollout; will become required after backfill migration
+  teamId String?
+  team   Team?   @relation(fields: [teamId], references: [id], onDelete: SetNull)
+
+  assignedTasks     Task[]       @relation("assignedTo")
+  assignedCases     Case[]       @relation("assignedEmployee")
+  attendanceRecords Attendance[]
+
+  @@index([managerId])
+  @@index([teamId])
+  @@index([isAutoCreated])
+  @@index([department])
+  @@index([jobTitle])
+}
+
+// Client - Role-specific entity for external parties
+model Client {
+  id                String            @id @default(cuid())
+  companyName       String?           @db.VarChar(255)
+  address           String?           @db.VarChar(500)
+  contactPreference ContactPreference @default(EMAIL)
+  clientType        ClientType        @default(INDIVIDUAL)
+  taxId             String?           @db.VarChar(50)
+  activeCaseCount   Int               @default(0) // Denormalized
+  totalInvoiced     Decimal           @default(0) @db.Decimal(12, 2) // Denormalized
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  user     User      @relation(fields: [id], references: [id], onDelete: Cascade)
+  cases    Case[]
+  invoices Invoice[]
+  payments Payment[]
+
+  @@index([clientType])
+  @@index([createdAt])
+}
+
+// ============================================================================
+// CASE MANAGEMENT MODELS
+// ============================================================================
+
+// Case - Core legal case entity
+model Case {
+  id                  String        @id @default(cuid())
+  caseNumber          String        @unique @db.VarChar(50) // C-001 format
+  title               String        @db.VarChar(500)
+  type                CaseType
+  status              CaseStatus    @default(PENDING)
+  court               String        @db.VarChar(255)
+  judge               String?       @db.VarChar(255)
+  description         String?       @db.Text
+  priority            PriorityLevel @default(MEDIUM)
+  openDate            DateTime      @default(now())
+  nextHearing         DateTime?
+  estimatedConclusion DateTime?
+  closedDate          DateTime?
+  opposingParty       String?       @db.VarChar(255)
+  caseAmount          Decimal?      @db.Decimal(12, 2) // Contract/claim amount
+  notes               String?       @db.Text // Internal notes
+  isConfidential      Boolean       @default(false)
+  messageCount        Int           @default(0) // Denormalized
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime? // Soft delete
+
+  // Relations
+  client   Client? @relation(fields: [clientId], references: [id])
+  clientId String?
+
+  // Optional during rollout; will become required after team backfill
+  teamId String?
+  team   Team?   @relation(fields: [teamId], references: [id], onDelete: SetNull)
+
+  assignedEmployee   Employee @relation("assignedEmployee", fields: [assignedEmployeeId], references: [id])
+  assignedEmployeeId String
+
+  supervisorManager   Manager @relation("supervisorManager", fields: [supervisorManagerId], references: [id])
+  supervisorManagerId String
+
+  // 🔥 NEW: Manager who created/accepted this case from intake
+  createdByManagerId String?
+  createdByManager   User?   @relation("CasesCreatedByManager", fields: [createdByManagerId], references: [id], onDelete: SetNull)
+
+  // 🔥 NEW: Link back to intake request that created this case (back-reference only, no fields)
+  intakeRequest IntakeRequest? @relation("CaseFromIntake")
+
+  // 🔥 NEW: Multiple employees assigned to case (many-to-many)
+  assignedEmployees CaseAssignment[]
+
+  // 🔥 NEW: Work items / tasks for this case
+  tasks Task[] @relation("CaseTasks")
+
+  // 🔥 NEW: Progress tracking (auto-calculated from task completion)
+  totalTasks         Int @default(0) // Auto-updated
+  completedTasks     Int @default(0) // Auto-updated
+  progressPercentage Int @default(0) // (completedTasks/totalTasks)*100
+
+  documents    CaseDocument[]
+  timeline     CaseTimeline[]
+  messages     CaseMessage[]
+  relatedTasks Task[]         @relation("relatedCase")
+  invoices     Invoice[]
+  caseAuditLog AuditLog[]
+
+  // Document management
+  documentsNew     Document[]          @relation("CaseDocumentsNew")
+  legalPOAs        LegalPOA[]          @relation("CasePOAs")
+  documentRequests RequestedDocument[] @relation("CaseDocumentRequests")
+  calendarEvents   CalendarEvent[]     @relation("CalendarCase")
+
+  @@index([caseNumber])
+  @@index([status])
+  @@index([type])
+  @@index([clientId])
+  @@index([teamId])
+  @@index([assignedEmployeeId])
+  @@index([supervisorManagerId])
+  @@index([createdByManagerId])
+  @@index([court])
+  @@index([nextHearing])
+  @@index([createdAt])
+  @@index([deletedAt])
+}
+
+// CaseAssignment - 🔥 NEW: Many-to-many with roles (Case ↔ Employee)
+model CaseAssignment {
+  id     String @id @default(cuid())
+  caseId String @db.Text
+  case   Case   @relation(fields: [caseId], references: [id], onDelete: Cascade)
+
+  employeeId String @db.Text
+  employee   User   @relation("CaseAssignments", fields: [employeeId], references: [id], onDelete: Cascade)
+
+  role                CaseAssignmentRole // PRIMARY_COUNSEL, ASSOCIATE, PARALEGAL, REVIEWER
+  assignedAt          DateTime           @default(now())
+  assignedByManagerId String             @db.Text
+
+  @@unique([caseId, employeeId])
+  @@index([caseId])
+  @@index([employeeId])
+}
+
+// CaseDocument - Files attached to cases
+model CaseDocument {
+  id             String           @id @default(cuid())
+  fileName       String           @db.VarChar(500)
+  fileType       DocumentFileType
+  filePath       String           @db.VarChar(1000) // Storage path/URL
+  fileSize       Int // Size in bytes
+  isConfidential Boolean          @default(false)
+  description    String?          @db.VarChar(500)
+  uploadedDate   DateTime         @default(now())
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime? // Soft delete
+
+  // Relations
+  case   Case   @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  caseId String
+
+  uploadedBy   User   @relation("uploadedBy", fields: [uploadedById], references: [id])
+  uploadedById String
+
+  // Timeline events can reference this document
+  timelineEvents CaseTimeline[] @relation("referencedDocument")
+
+  @@index([caseId])
+  @@index([uploadedById])
+  @@index([fileType])
+}
+
+// CaseTimeline - Audit trail for case updates
+model CaseTimeline {
+  id             String            @id @default(cuid())
+  type           TimelineEventType
+  description    String            @db.Text
+  timestamp      DateTime          @default(now())
+  previousStatus CaseStatus? // For status changes
+  newStatus      CaseStatus? // For status changes
+  changedField   String?           @db.VarChar(255) // What field changed
+
+  createdAt DateTime @default(now())
+
+  // Relations
+  case   Case   @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  caseId String
+
+  author   User   @relation(fields: [authorId], references: [id])
+  authorId String
+
+  relatedDocument   CaseDocument? @relation("referencedDocument", fields: [relatedDocumentId], references: [id])
+  relatedDocumentId String?
+
+  @@index([caseId])
+  @@index([authorId])
+  @@index([type])
+  @@index([timestamp], map: "idx_caseTimeline_timestamp")
+  @@index([caseId, timestamp(sort: Desc)], map: "idx_caseTimeline_caseId_timestamp_desc")
+}
+
+// CaseMessage - Comments and communications on cases
+model CaseMessage {
+  id              String   @id @default(cuid())
+  content         String   @db.Text
+  timestamp       DateTime @default(now())
+  attachmentCount Int      @default(0) // Denormalized
+  mentions        String[] @default([]) // Array of user IDs
+  isInternal      Boolean  @default(false) // Visible only to staff
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime? // Soft delete
+
+  // Relations
+  case   Case   @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  caseId String
+
+  author   User   @relation("messageAuthor", fields: [authorId], references: [id])
+  authorId String
+
+  @@index([caseId])
+  @@index([authorId])
+  @@index([timestamp], map: "idx_caseMessage_timestamp")
+}
+
+// ============================================================================
+// TASK MANAGEMENT MODELS
+// ============================================================================
+
+// Task - Work items
+model Task {
+  id              String        @id @default(cuid())
+  taskId          String        @unique @db.VarChar(50) // T-001 format
+  title           String        @db.VarChar(500)
+  description     String?       @db.Text
+  category        TaskCategory
+  priority        PriorityLevel
+  status          TaskStatus    @default(PENDING)
+  deadline        DateTime
+  createdDate     DateTime      @default(now())
+  completedDate   DateTime?
+  estimatedTime   Int? // Minutes
+  actualTime      Int? // Minutes
+  notes           String?       @db.Text
+  attachmentCount Int           @default(0) // Denormalized
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime? // Soft delete
+
+  // Relations
+  assignee   Employee @relation("assignedTo", fields: [assigneeId], references: [id])
+  assigneeId String
+
+  // 🔥 NEW: Alternatively assign directly to User (for future flexibility)
+  assignedToUser   User?   @relation("TasksAssignedTo", fields: [assignedToUserId], references: [id], onDelete: SetNull)
+  assignedToUserId String?
+
+  createdBy   User   @relation("createdBy", fields: [createdById], references: [id])
+  createdById String
+
+  // 🔥 NEW: Support both old "relatedCase" and new "CaseTasks" for backward compatibility
+  relatedCase   Case?   @relation("relatedCase", fields: [relatedCaseId], references: [id])
+  relatedCaseId String?
+
+  // 🔥 NEW: New relation to case (for new intake-to-case system)
+  caseFromIntake   Case?   @relation("CaseTasks", fields: [caseFromIntakeId], references: [id], onDelete: Cascade)
+  caseFromIntakeId String?
+
+  attachments TaskAttachment[]
+  auditLog    AuditLog[]       @relation("TaskAudit")
+  calendarEvents CalendarEvent[] @relation("CalendarTask")
+
+  @@index([assigneeId])
+  @@index([status])
+  @@index([category])
+  @@index([priority])
+  @@index([deadline])
+  @@index([createdById])
+  @@index([relatedCaseId])
+  @@index([caseFromIntakeId])
+  @@index([createdAt])
+}
+
+// TaskAttachment - Files attached to tasks
+model TaskAttachment {
+  id         String   @id @default(cuid())
+  fileName   String   @db.VarChar(500)
+  filePath   String   @db.VarChar(1000)
+  fileSize   Int // Bytes
+  uploadedAt DateTime @default(now())
+
+  createdAt DateTime @default(now())
+
+  // Relations
+  task   Task   @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  taskId String
+
+  uploadedBy   User   @relation(fields: [uploadedById], references: [id])
+  uploadedById String
+
+  @@index([taskId])
+  @@index([uploadedById])
+}
+
+// ============================================================================
+// HR & ATTENDANCE MODELS
+// ============================================================================
+
+// Attendance - Employee time tracking
+model Attendance {
+  id           String           @id @default(cuid())
+  date         DateTime         @db.Date
+  checkInTime  DateTime? // Time of day, stored as DateTime
+  checkOutTime DateTime? // Time of day
+  status       AttendanceStatus
+  hoursWorked  Decimal?         @db.Decimal(5, 2)
+  notes        String?          @db.VarChar(500)
+  leaveType    LeaveType? // If status is LEAVE
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  employee   Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  employeeId String
+
+  approvedBy   Manager? @relation("approvedBy", fields: [approvedById], references: [id])
+  approvedById String?
+
+  @@unique([employeeId, date]) // One record per employee per day
+  @@index([employeeId])
+  @@index([date])
+  @@index([status])
+  @@index([employeeId, date])
+}
+
+// ============================================================================
+// BILLING & INVOICING MODELS
+// ============================================================================
+
+// Invoice - Client invoicing
+model Invoice {
+  id            String         @id @default(cuid())
+  invoiceNumber String         @unique @db.VarChar(50) // INV-001 format
+  date          DateTime       @default(now())
+  dueDate       DateTime
+  amount        Decimal        @db.Decimal(12, 2)
+  currency      Currency       @default(SAR)
+  tax           Decimal?       @db.Decimal(12, 2)
+  total         Decimal        @db.Decimal(12, 2)
+  status        InvoiceStatus  @default(DRAFT)
+  description   String?        @db.Text
+  paidDate      DateTime?
+  paymentMethod PaymentMethod?
+  notes         String?        @db.Text
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime? // Soft delete
+
+  // Relations
+  client   Client @relation(fields: [clientId], references: [id])
+  clientId String
+
+  relatedCase   Case?   @relation(fields: [relatedCaseId], references: [id])
+  relatedCaseId String?
+
+  createdBy   User   @relation("createdBy", fields: [createdById], references: [id])
+  createdById String
+
+  items    InvoiceItem[]
+  payments Payment[]
+
+  @@index([invoiceNumber])
+  @@index([clientId])
+  @@index([status])
+  @@index([dueDate])
+  @@index([createdAt])
+}
+
+// InvoiceItem - Line items in invoices
+model InvoiceItem {
+  id          String  @id @default(cuid())
+  description String  @db.VarChar(500)
+  quantity    Int
+  rate        Decimal @db.Decimal(12, 2)
+  total       Decimal @db.Decimal(12, 2) // quantity * rate
+
+  createdAt DateTime @default(now())
+
+  // Relations
+  invoice   Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  invoiceId String
+
+  @@index([invoiceId])
+}
+
+// Payment - Stripe transaction records for invoices
+model Payment {
+  id       String              @id @default(cuid())
+  amount   Decimal             @db.Decimal(12, 2)
+  currency Currency            @default(SAR)
+  gateway  PaymentGateway      @default(STRIPE)
+  status   PaymentRecordStatus @default(PENDING)
+
+  stripeSessionId       String?   @unique @db.VarChar(255)
+  stripePaymentIntentId String?   @unique @db.VarChar(255)
+  stripeChargeId        String?   @db.VarChar(255)
+  receiptUrl            String?   @db.VarChar(500)
+  metadata              Json?
+  paidAt                DateTime?
+  failedAt              DateTime?
+  failureReason         String?   @db.Text
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  invoice   Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  invoiceId String
+
+  client   Client @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  clientId String
+
+  @@index([invoiceId])
+  @@index([clientId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+// ============================================================================
+// COMMUNICATION & NOTIFICATION MODELS
+// ============================================================================
+
+// Notification - System alerts to users
+model Notification {
+  id                String               @id @default(cuid())
+  type              NotificationType
+  title             String               @db.VarChar(500)
+  description       String               @db.Text
+  isRead            Boolean              @default(false)
+  readAt            DateTime?
+  timestamp         DateTime             @default(now())
+  relatedEntityType ResourceType?
+  relatedEntityId   String?              @db.VarChar(50) // ID of related entity (Case, Task, etc.)
+  actionUrl         String?              @db.VarChar(500) // Where to navigate on click
+  priority          NotificationPriority @default(NORMAL)
+
+  createdAt DateTime @default(now())
+
+  // Relations
+  recipient User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+
+  @@index([userId])
+  @@index([isRead])
+  @@index([type])
+  @@index([timestamp], map: "idx_notification_timestamp")
+  @@index([userId, isRead], map: "idx_notification_userId_isRead")
+  @@index([userId, timestamp(sort: Desc)], map: "idx_notification_userId_timestamp_desc")
+}
+
+// ============================================================================
+// AUDIT & LOGGING MODELS
+// ============================================================================
+
+// SystemLog - Complete audit trail for compliance
+model SystemLog {
+  id           String          @id @default(cuid())
+  action       SystemLogAction
+  resourceType ResourceType
+  resourceId   String?         @db.VarChar(50)
+  description  String          @db.Text
+  status       SystemLogStatus @default(SUCCESS)
+  errorMessage String?         @db.Text
+  ipAddress    String?         @db.VarChar(50)
+  userAgent    String?         @db.VarChar(500)
+  changes      Json? // JSON diff of what changed
+  timestamp    DateTime        @default(now())
+
+  createdAt DateTime @default(now())
+
+  // Relations
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+  userId String?
+
+  @@index([userId])
+  @@index([action])
+  @@index([resourceType])
+  @@index([timestamp], map: "idx_systemlog_timestamp_asc")
+  @@index([timestamp(sort: Desc)], map: "idx_systemlog_timestamp_desc")
+}
+
+// AuditLog - 🔥 NEW: Comprehensive audit trail for intake, case, task changes
+model AuditLog {
+  id         String @id @default(cuid())
+  action     String // "CREATE", "UPDATE", "DELETE", "ACCEPT", "REJECT", "DEFER", "ESCALATE"
+  entityType String // "INTAKE_REQUEST", "CASE", "TASK", "ASSIGNMENT"
+  entityId   String @db.Text
+
+  // Flexible relations for different entity types
+  intakeRequestId String?        @db.Text
+  intakeRequest   IntakeRequest? @relation("IntakeAudit", fields: [intakeRequestId], references: [id], onDelete: SetNull)
+
+  caseId String? @db.Text
+  case   Case?   @relation(fields: [caseId], references: [id], onDelete: SetNull)
+
+  taskId String? @db.Text
+  task   Task?   @relation("TaskAudit", fields: [taskId], references: [id], onDelete: SetNull)
+
+  performedById String @db.Text
+  performedBy   User   @relation("AuditLogs", fields: [performedById], references: [id], onDelete: Restrict)
+
+  details   String   @db.Text // JSON or description
+  timestamp DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([performedById])
+  @@index([timestamp])
+}
+
+// IntakeLifecycleEvent - Structured intake-to-case lifecycle tracking
+model IntakeLifecycleEvent {
+  id              String                   @id @default(cuid())
+  intakeRequestId String                   @db.Text
+  intakeRequest   IntakeRequest            @relation("IntakeLifecycle", fields: [intakeRequestId], references: [id], onDelete: Cascade)
+  eventType       IntakeLifecycleEventType
+  occurredAt      DateTime                 @default(now())
+  performedById   String?                  @db.Text
+  performedBy     User?                    @relation("LifecyclePerformedBy", fields: [performedById], references: [id], onDelete: SetNull)
+  metadata        String?                  @db.Text // JSON: caseNumber, employeeIds, managerId, etc.
+
+  @@index([intakeRequestId])
+  @@index([eventType])
+  @@index([occurredAt])
+}
+
+// ============================================================================
+// ORGANIZATION MODELS
+// ============================================================================
+
+// Department - Organizational departments
+model Department {
+  id            String  @id @default(cuid())
+  name          String  @unique @db.VarChar(255)
+  description   String? @db.Text
+  employeeCount Int     @default(0) // Denormalized
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  headManagerId String?
+  // headManager could be implemented via Manager.department field
+
+  @@index([name])
+}
+
+// ============================================================================
+// USER SETTINGS & PREFERENCES
+// ============================================================================
+
+// UserSettings - Per-user configuration
+model UserSettings {
+  id                      String     @id @default(cuid())
+  language                Language   @default(EN)
+  theme                   Theme      @default(LIGHT)
+  dateFormat              DateFormat @default(DD_MM_YYYY)
+  timeZone                String     @default("UTC") @db.VarChar(50)
+  defaultCurrency         Currency   @default(SAR)
+  emailNotifications      Boolean    @default(true)
+  pushNotifications       Boolean    @default(true)
+  smsNotifications        Boolean    @default(false)
+  emailFrequency          String     @default("INSTANT") @db.VarChar(50) // INSTANT, DAILY_DIGEST, WEEKLY_DIGEST
+  twoFactorEnabled        Boolean    @default(false)
+  twoFactorSecret         String? // TOTP secret for 2FA
+  notificationPreferences Json       @default("{}") // Per-notification-type preferences
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String @unique
+
+  @@index([userId])
+}
+
+// ============================================================================
+// PASSWORD RESET & OTP MODELS
+// ============================================================================
+
+// PasswordReset - Password reset requests with OTP verification
+model PasswordReset {
+  id          String    @id @default(cuid())
+  otpHash     String    @db.VarChar(255) // Hashed OTP
+  expiresAt   DateTime // OTP expiration time
+  attempts    Int       @default(0) // Failed verification attempts
+  maxAttempts Int       @default(5)
+  isUsed      Boolean   @default(false) // Has this OTP been used successfully
+  usedAt      DateTime?
+
+  createdAt DateTime @default(now())
+
+  // Relations
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String
+
+  @@unique([userId, createdAt])
+  @@index([userId])
+  @@index([expiresAt])
+  @@index([isUsed])
+}
+
+// ============================================================================
+// AUDIT/REFERENCE MODELS (Optional, for lookups)
+// ============================================================================
+
+// Court - Reference data for courts (optional, can be just a string field)
+model Court {
+  id           String  @id @default(cuid())
+  name         String  @unique @db.VarChar(255)
+  city         String  @db.VarChar(255)
+  country      String  @db.VarChar(255)
+  jurisdiction String? @db.VarChar(255)
+  contactInfo  String? @db.VarChar(500)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([name])
+  @@index([city])
+}
+
+// ============================================================================
+// DOCUMENT MANAGEMENT & LEGAL POA MODELS
+// ============================================================================
+
+// Document - First-class document entity with lifecycle tracking
+model Document {
+  id              String             @id @default(cuid())
+  title           String             @db.VarChar(500)
+  description     String?            @db.Text
+  category        DocumentCategory   @default(OTHER)
+  status          DocumentStatus     @default(PENDING_REVIEW)
+  fileType        DocumentFileType
+  visibility      DocumentVisibility @default(CLIENT)
+
+  // Lifecycle linkage: intake -> case
+  intakeRequestId String?        @db.Text
+  intakeRequest   IntakeRequest? @relation("IntakeDocuments", fields: [intakeRequestId], references: [id], onDelete: SetNull)
+
+  caseId String? @db.Text
+  case   Case?   @relation("CaseDocumentsNew", fields: [caseId], references: [id], onDelete: SetNull)
+
+  // Upload metadata
+  uploadedById String @db.Text
+  uploadedBy   User   @relation("DocumentUploader", fields: [uploadedById], references: [id])
+
+  // Current version info (denormalized for fast access)
+  currentVersionId String? @unique @db.Text
+  fileName         String  @db.VarChar(500)
+  filePath         String  @db.VarChar(1000)
+  fileSize         Int
+  mimeType         String  @db.VarChar(255)
+  checksum         String? @db.VarChar(128)
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  // Relations
+  versions         DocumentVersion[]
+  labelAssignments DocumentLabelAssignment[]
+  auditLogs        DocumentAuditLog[]
+  legalPOA         LegalPOA?         @relation("POADocument")
+  fulfilledRequest RequestedDocument? @relation("FulfilledDocument")
+
+  @@index([intakeRequestId])
+  @@index([caseId])
+  @@index([uploadedById])
+  @@index([category])
+  @@index([status])
+  @@index([visibility])
+  @@index([createdAt])
+  @@index([deletedAt])
+}
+
+// DocumentVersion - Immutable version history for documents
+model DocumentVersion {
+  id            String   @id @default(cuid())
+  documentId    String   @db.Text
+  document      Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  versionNumber Int
+  fileName      String   @db.VarChar(500)
+  filePath      String   @db.VarChar(1000)
+  fileSize      Int
+  mimeType      String   @db.VarChar(255)
+  checksum      String?  @db.VarChar(128)
+
+  uploadedById String @db.Text
+  uploadedBy   User   @relation("VersionUploader", fields: [uploadedById], references: [id])
+
+  changeNote String?  @db.Text
+  isOriginal Boolean  @default(false)
+
+  createdAt DateTime @default(now())
+
+  @@unique([documentId, versionNumber])
+  @@index([documentId])
+  @@index([uploadedById])
+}
+
+// DocumentLabel - Reusable labels for organizing documents
+model DocumentLabel {
+  id      String  @id @default(cuid())
+  name    String  @unique @db.VarChar(100)
+  nameAr  String? @db.VarChar(100)
+  color   String  @default("#6B7280") @db.VarChar(7)
+
+  createdAt DateTime @default(now())
+
+  assignments DocumentLabelAssignment[]
+
+  @@index([name])
+}
+
+// DocumentLabelAssignment - Many-to-many join between Document and DocumentLabel
+model DocumentLabelAssignment {
+  id           String        @id @default(cuid())
+  documentId   String        @db.Text
+  document     Document      @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  labelId      String        @db.Text
+  label        DocumentLabel @relation(fields: [labelId], references: [id], onDelete: Cascade)
+  assignedById String        @db.Text
+  assignedBy   User          @relation("LabelAssignedBy", fields: [assignedById], references: [id])
+  assignedAt   DateTime      @default(now())
+
+  @@unique([documentId, labelId])
+  @@index([documentId])
+  @@index([labelId])
+}
+
+// LegalPOA - Power of Attorney entity with Najiz tracking
+model LegalPOA {
+  id     String @id @default(cuid())
+  caseId String @db.Text
+  case   Case   @relation("CasePOAs", fields: [caseId], references: [id], onDelete: Cascade)
+
+  // Auto-generated identifier: POA-YYYY-##### (concurrency-safe via Counter)
+  poaNumber String? @unique @db.VarChar(50)
+
+  // POA details
+  poaType   String  @db.VarChar(255)
+  poaTypeAr String? @db.VarChar(255)
+  scope     String  @db.Text
+
+  // Parties
+  principalId   String @db.Text
+  principal     User   @relation("POAPrincipal", fields: [principalId], references: [id])
+  agentId       String @db.Text
+  agent         User   @relation("POAAgent", fields: [agentId], references: [id])
+  requestedById String @db.Text
+  requestedBy   User   @relation("POARequestedBy", fields: [requestedById], references: [id])
+
+  // Document link
+  documentId String?   @unique @db.Text
+  document   Document? @relation("POADocument", fields: [documentId], references: [id], onDelete: SetNull)
+
+  // Lifecycle
+  status POAStatus @default(DRAFT)
+
+  // Najiz manual reference tracking
+  najizReferenceNumber String?   @db.VarChar(100)
+  najizCaseNumber      String?   @db.VarChar(100)
+  najizSubmittedAt     DateTime?
+  najizNotes           String?   @db.Text
+
+  // Dates
+  issuedAt      DateTime?
+  expiresAt     DateTime?
+  revokedAt     DateTime?
+  revokedReason String?   @db.Text
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([caseId])
+  @@index([principalId])
+  @@index([agentId])
+  @@index([status])
+  @@index([najizReferenceNumber])
+}
+
+// DocumentAuditLog - Audit trail for all document operations
+model DocumentAuditLog {
+  id            String              @id @default(cuid())
+  documentId    String              @db.Text
+  document      Document            @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  action        DocumentAuditAction
+  performedById String              @db.Text
+  performedBy   User                @relation("DocAuditPerformer", fields: [performedById], references: [id])
+  details       String?             @db.Text
+  ipAddress     String?             @db.VarChar(50)
+  timestamp     DateTime            @default(now())
+
+  @@index([documentId])
+  @@index([performedById])
+  @@index([action])
+  @@index([timestamp])
+}
+
+// RequestedDocument - Manager requests specific documents from clients/employees
+model RequestedDocument {
+  id          String           @id @default(cuid())
+  caseId      String           @db.Text
+  case        Case             @relation("CaseDocumentRequests", fields: [caseId], references: [id], onDelete: Cascade)
+
+  title       String           @db.VarChar(500)
+  description String?          @db.Text
+  category    DocumentCategory @default(OTHER)
+
+  requestedById String @db.Text
+  requestedBy   User   @relation("DocRequestedBy", fields: [requestedById], references: [id])
+  assignedToId  String @db.Text
+  assignedTo    User   @relation("DocRequestAssignedTo", fields: [assignedToId], references: [id])
+
+  status          RequestedDocumentStatus @default(PENDING)
+  dueDate         DateTime
+  fulfilledAt     DateTime?
+  cancelledAt     DateTime?
+  cancelledReason String?                 @db.Text
+  waivedReason    String?                 @db.Text
+
+  fulfilledDocumentId String?   @unique @db.Text
+  fulfilledDocument   Document? @relation("FulfilledDocument", fields: [fulfilledDocumentId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([caseId])
+  @@index([requestedById])
+  @@index([assignedToId])
+  @@index([status])
+  @@index([dueDate])
+}
+
+// ============================================================================
+// INDEX SUMMARY FOR PERFORMANCE
+// ============================================================================
+/**
+ * CRITICAL INDEXES (Highest Priority):
+ * 1. User Authentication & Dashboard:
+ * - User(email) - login queries
+ * - User(role, isActive) - role-based filtering
+ * - User(createdAt DESC) - recent users
+ * 2. Case Management:
+ * - Case(status, assignedEmployeeId) - dashboard KPIs
+ * - Case(caseNumber) - search
+ * - Case(clientId) - client cases lookup
+ * - Case(nextHearing) - upcoming hearings
+ * 3. Task Management:
+ * - Task(assigneeId, status) - employee task lists
+ * - Task(status, category, priority) - filtering
+ * - Task(deadline) - deadline tracking
+ * 4. Activity Feeds:
+ * - SystemLog(userId, timestamp DESC) - recent activity
+ * - CaseTimeline(caseId, timestamp DESC) - case history
+ * - Notification(userId, isRead) - notification center
+ * 5. Attendance & HR:
+ * - Attendance(employeeId, date) - unique constraint
+ * - Attendance(status) - summary stats
+ * 6. Audit Trail:
+ * - SystemLog(action, timestamp) - audit queries
+ * - SystemLog(resourceType, resourceId) - resource tracking
+ * All indexes are defined inline in model comments above.
+ */
+
+// ============================================================================
+// Calendar & Reminder System (Epic 5)
+// ============================================================================
+// One CalendarEvent is the single source of truth for both manual events and
+// auto-generated CRM events. A "reminder" is just a notification generated from
+// an event by the calendar cron (scans reminderAt). Auto events are keyed by
+// (sourceType, sourceId, ownerUserId) so a source fans out one row per owner.
+
+enum CalendarEventKind {
+  MANUAL
+  MEETING
+  TASK
+  COURT_HEARING
+  DOC_REQUEST
+  POA_EXPIRY
+  CASE_DEADLINE
+  DEADLINE
+}
+
+enum CalendarEventStatus {
+  UPCOMING
+  COMPLETED
+  CANCELLED
+}
+
+model CalendarEvent {
+  id          String              @id @default(cuid())
+  ownerUserId String              @db.Text
+  owner       User                @relation("CalendarOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+
+  title       String              @db.VarChar(500)
+  description String?             @db.Text
+  kind        CalendarEventKind   @default(MANUAL)
+  status      CalendarEventStatus @default(UPCOMING)
+  priority    PriorityLevel       @default(MEDIUM)
+
+  startAt     DateTime
+  allDay      Boolean             @default(false)
+
+  // Optional related entities (deep-link + reconcile)
+  relatedCaseId String? @db.Text
+  relatedCase   Case?   @relation("CalendarCase", fields: [relatedCaseId], references: [id], onDelete: SetNull)
+  relatedTaskId String? @db.Text
+  relatedTask   Task?   @relation("CalendarTask", fields: [relatedTaskId], references: [id], onDelete: SetNull)
+
+  // Auto/source origin. For manual shares, sourceType='MANUAL_SHARE' and
+  // sourceId = the origin CalendarEvent id.
+  sourceType String? @db.VarChar(50)
+  sourceId   String? @db.Text
+
+  // Reminder (behavior). reminderAt = startAt - reminderMinutesBefore.
+  reminderMinutesBefore Int?
+  reminderAt            DateTime?
+  reminderSentAt        DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([sourceType, sourceId, ownerUserId])
+  @@index([ownerUserId, startAt])
+  @@index([reminderAt])
+  @@index([status])
+  @@index([relatedCaseId])
+}
+
+// ============================================================================
+// Counter — concurrency-safe sequential numbering (Epic 6A)
+// ============================================================================
+// One row per series key (e.g. "POA-2026"). Numbers are produced by an atomic
+// INSERT ... ON CONFLICT DO UPDATE ... RETURNING so concurrent callers never
+// collide. Reusable for any future numbered series.
+
+model Counter {
+  key       String   @id @db.VarChar(100)
+  value     Int      @default(0)
+  updatedAt DateTime @updatedAt
+}
