@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "prisma generate && vite build",
-    "start": "node server.mjs",
+    "start": "node server.cjs",
     "server": "tsx backend/index.ts",
     "dev": "vite",
     "dev:all": "concurrently \"npm run server\" \"npm run dev\"",

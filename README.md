@@ -15,9 +15,9 @@ npm run dev:all             # API on :3000, Vite dev server on :5173
 ```bash
 npm install
 npm run build               # prisma generate + vite build → dist/
-npm start                   # node server.mjs: migrations (if RUN_MIGRATIONS=true), API + built frontend
+npm start                   # node server.cjs: migrations (if RUN_MIGRATIONS=true), API + built frontend
 ```
-- Entry file: `server.mjs`. The backend serves the API under `/api` and the built app from `dist/`.
+- Entry file: `server.cjs`. The backend serves the API under `/api` and the built app from `dist/`.
 - First admin: created on start from `ADMIN_EMAIL` / `ADMIN_PASSWORD` when no admin exists.
 - Uploaded documents are stored in `UPLOADS_DIR` (keep it outside the app folder).
 
