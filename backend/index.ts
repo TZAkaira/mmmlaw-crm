@@ -37,6 +37,7 @@ import { startCalendarReminderCron } from './cron/calendarReminders';
 import { prisma } from './lib/prisma';
 import { runWithRequestContext } from './lib/requestContext';
 import { ensureInitialAdmin } from './lib/bootstrapAdmin';
+import { runMigrations } from './lib/migrate';
 
 const app = express();
 // Behind Hostinger's / any reverse proxy: trust the first hop so req.ip and the
@@ -296,15 +297,20 @@ app.use((req: Request, res: Response) => {
 // Database Connection Check
 // ============================================================================
 
-async function checkDatabaseConnection() {
-  try {
-    await prisma.$queryRaw`SELECT 1`;
-    console.log('✅ Database connection successful');
-    return true;
-  } catch (error) {
-    console.error('❌ Database connection failed:', error);
-    return false;
+// Serverless Postgres (Neon) may take a few seconds to wake up, so retry a few times.
+async function checkDatabaseConnection(attempts = 6, delayMs = 3000) {
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    try {
+      await prisma.$queryRaw`SELECT 1`;
+      console.log('Database connection successful');
+      return true;
+    } catch (error) {
+      const message = error instanceof Error ? error.message.split('\n').filter(Boolean).pop() : String(error);
+      console.error(`Database connection failed (attempt ${attempt}/${attempts}): ${message}`);
+      if (attempt < attempts) await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
   }
+  return false;
 }
 
 // ============================================================================
@@ -312,22 +318,24 @@ async function checkDatabaseConnection() {
 // ============================================================================
 
 async function startServer() {
-  try {
-    // Check database connection
-    const dbConnected = await checkDatabaseConnection();
+  // Listen first: process managers (Hostinger/Passenger) expect listen() within seconds.
+  // Database work happens afterwards; API routes report errors until the DB is ready.
+  app.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
+  });
 
+  try {
+    const dbConnected = await checkDatabaseConnection();
     if (!dbConnected) {
-      console.error('Cannot start server without database connection');
-      process.exit(1);
+      console.error('Database unreachable; the API will return errors until it is available.');
+      return;
     }
 
-    // Create the first ADMIN account on an empty database (from ADMIN_EMAIL / ADMIN_PASSWORD).
-    await ensureInitialAdmin();
-
-    // Start server
-    app.listen(PORT, () => {
-      console.log(`Server running on port ${PORT}`);
-    });
+    // Apply pending migrations (RUN_MIGRATIONS=true), then make sure an admin exists.
+    await runMigrations();
+    await ensureInitialAdmin().catch((error) =>
+      console.error('[bootstrap] Could not check or create the initial admin:', error?.message || error)
+    );
 
     // Start cron jobs
     startIntakeEscalationCron();
@@ -335,8 +343,7 @@ async function startServer() {
     // Replaces the old systemNotifications source-scanner.
     startCalendarReminderCron();
   } catch (error) {
-    console.error('❌ Failed to start server:', error);
-    process.exit(1);
+    console.error('Startup tasks failed:', error);
   }
 }
 
